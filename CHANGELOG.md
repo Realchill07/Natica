@@ -93,3 +93,5 @@ November 21 - Chart now refreshes every 5 minutes
 November 25 - Made some changes for beter windows port
 
 November 25 - Base for home page functionality
+
+November 29 - Better home page

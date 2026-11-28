@@ -133,9 +133,7 @@ class MyApp(Adw.Application):
     self.project_label = {}
     self.project_buttons = {}
     self.project_widgets = {}
-    self.recent_projects = []
-    self.currently_running = False
-    self.ongoing_projects = []
+    self.home_projects = []
     self.storage = Storage()
     self.projects, self.tags_list = self.storage.load()
     self.auto_save_timer_id = None
@@ -238,25 +236,21 @@ class MyApp(Adw.Application):
     self.timer_id = GLib.timeout_add(1000, self.on_tick)
     
   def create_home_page(self):
-    self.home_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing = 10)
+    page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing = 10)
                 
-    self.home_page.set_margin_top(20)
-    self.home_page.set_margin_bottom(20)
-    self.home_page.set_margin_start(20)
-    self.home_page.set_margin_end(20)
+    page.set_margin_top(20)
+    page.set_margin_bottom(20)
+    page.set_margin_start(20)
+    page.set_margin_end(20)
                 
     label = Gtk.Label(label='Home')
     label.add_css_class('page-titles')
-    self.home_page.append(label)
+    page.append(label)
     
-    if self.currently_running:
-      self.currently_active_project()
-    else:
-      self.recently_accessed_projects()
-      
-    self.home_updating = GLib.timeout_add_seconds(300, self.update_home_page)
+    self.home_content = Gtk.Box(orientation = Gtk.Orientation.HORIZONTAL, spacing = 12)
 
-    return self.home_page
+    page.append(self.home_content)
+    return page
   
   def create_settings_page(self):
     page = Gtk.Box(orientation = Gtk.Orientation.VERTICAL, spacing = 10)
@@ -482,6 +476,7 @@ class MyApp(Adw.Application):
   def on_click_new_project(self, button):
     stopwatch = Stopwatch("New Project")
     self.projects.append(stopwatch)
+    print(stopwatch)
     
     project_widget = self.create_project_only_for_ui(stopwatch)
     self.projects_list.append(project_widget)
@@ -517,6 +512,7 @@ class MyApp(Adw.Application):
   def update_labels(self):
     for stopwatch in self.projects:
         self.update_stopwatch_label(stopwatch)
+      
 
   #Helper function for the forementioned helper function
   def on_tick(self):
@@ -991,9 +987,7 @@ class MyApp(Adw.Application):
     total_time_tag.add_css_class("default-text")
     self.show_box.append(total_time_tag)
     
-  def update_chart(self):
-    print('charts baby ')
-    
+  def update_chart(self):    
     #a dict called data is created and inserted with project name and hours spent on it resp.
     self.data = {}
     
@@ -1003,25 +997,35 @@ class MyApp(Adw.Application):
     self.chart.update_data(self.data)
     return True
   
-  def currently_active_project(self):
-    active = self.ongoing_projects[-1].name
-    label = Gtk.Label(label = active)
-    self.home_page.append(label)
-    print('called1')
+  def add_to_home(self, button, stopwatch, project):
+    self.home_projects.append(stopwatch)
+    home_view = Gtk.Box(orientation = Gtk.Orientation.HORIZONTAL, spacing = 19)
     
-    return label
-  
-  def recently_accessed_projects(self):
-    if not self.ongoing_projects:
-      for projects in self.recent_projects:
-        label = Gtk.Label(label = projects.name)
-        self.home_page.append(label)
-    print('called2')
+    ind_home_view = Gtk.Box(orientation = Gtk.Orientation.VERTICAL, spacing = 30  )
+    ind_home_view.set_size_request(500,340) 
+    ind_home_view.add_css_class('box-shadow')
     
-  def update_home_page(self):
-    pass
-     
-      
+    project_name = Gtk.Label(label = stopwatch.name)
+    project_name.add_css_class('home-text')
+    
+    project_time = Gtk.Label(label = timeformat(stopwatch.get_elapsed()))
+    project_time.add_css_class('default-text')
+    project_time.add_css_class('home-text')
+    
+    the_button = Gtk.Button(label = 'Start')
+    the_button.connect('clicked',self.on_start_clicked, stopwatch)
+    the_button.add_css_class('default-button')
+    the_button.set_halign(Gtk.Align.CENTER)
+    the_button.add_css_class('home-text')
+    
+    ind_home_view.append(project_name)
+    ind_home_view.append(project_time)
+    ind_home_view.append(the_button)
+    
+    home_view.append(ind_home_view)
+    
+    self.home_content.append(home_view)
+    
 #If we consider the class Stopwatch to be the framework, this class is like how that framework is showed/displayed in the app
 class project_row(Gtk.Box):
   def __init__(self, stopwatch):
@@ -1175,15 +1179,8 @@ class project_row(Gtk.Box):
   def update_active_state(self):
     if self.stopwatch.running:
       self.add_css_class('active-row')
-      self.app.currently_running = True
-      self.app.ongoing_projects.append(self.stopwatch)
-      self.app.recent_projects.append(self.stopwatch)
-      self.app.currently_active_project()
     else:
       self.remove_css_class('active-row')
-      self.app.currently_running = False
-      self.app.ongoing_projects.remove(self.stopwatch)
-      self.app.recently_accessed_projects()
         
   def on_right_click(self, gesture, n_press, x, y, stopwatch):
 
@@ -1231,11 +1228,17 @@ class project_row(Gtk.Box):
     add_tag = Gtk.Button(label = 'Manage tag')
     add_tag.set_has_frame(False)
     add_tag.connect('clicked', run_then_close(self.app.add_tag_to_project))
+    
+    #Add to home button
+    add_to_home = Gtk.Button(label = 'Add to home')
+    add_to_home.set_has_frame(False)
+    add_to_home.connect('clicked', run_then_close(self.app.add_to_home))
 
     menu_box.append(edit_button)
     menu_box.append(delete_button)
     menu_box.append(add_child_button)
     menu_box.append(add_tag)
+    menu_box.append(add_to_home)
 
     popup.set_child(menu_box)
 

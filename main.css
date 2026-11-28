@@ -52,9 +52,6 @@ window {
 spinbutton{
     font-size: 20px;
 }
-.new_project {
-    font-size: 18px;
-}
 .window-title {
     font-size: 19px;
     font-weight: bold;
@@ -88,11 +85,16 @@ spinbutton{
     padding: 10px;
     font-size: 16px;
 }
-
 .ind-tag {
     background-color: rgba(34, 193, 31, 0.29);
     border-left: 3px solid rgba(33, 87, 97, 0.5);
     border-radius: 6px;
     padding: 5px;
+}
+.default-button{
     
+}
+.home-text {
+    font-size: 35px;
+    font-weight: 800;
 }

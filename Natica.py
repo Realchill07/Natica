@@ -1008,7 +1008,7 @@ class MyApp(Adw.Application):
     self.chart.update_data(self.data)
     return True
   
-  def add_to_home(self, button, stopwatch, project):
+  def add_to_home(self, stopwatch):    
     home_view = Gtk.Box(orientation = Gtk.Orientation.HORIZONTAL, spacing = 19)
     
     ind_home_view = Gtk.Box(orientation = Gtk.Orientation.VERTICAL, spacing = 30)
@@ -1038,9 +1038,26 @@ class MyApp(Adw.Application):
     
     self.home_projects[stopwatch.id] = {
       'time' : project_time,
-      'button' : the_button
+      'button' : the_button,
+      'container' : home_view
     }
     
+  def remove_from_home(self, stopwatch):
+    if stopwatch.id not in self.home_projects:
+        return
+
+    container = self.home_projects[stopwatch.id]['container']
+
+    self.home_content.remove(container)
+
+    del self.home_projects[stopwatch.id]
+    
+  def checkbox_status(self, widget,stopwatch):
+    if widget.get_active():
+      self.add_to_home(stopwatch)
+    else:
+      self.remove_from_home(stopwatch)    
+  
     
 #If we consider the class Stopwatch to be the framework, this class is like how that framework is showed/displayed in the app
 class project_row(Gtk.Box):
@@ -1246,9 +1263,11 @@ class project_row(Gtk.Box):
     add_tag.connect('clicked', run_then_close(self.app.add_tag_to_project))
     
     #Add to home button
-    add_to_home = Gtk.Button(label = 'Add to home')
-    add_to_home.set_has_frame(False)
-    add_to_home.connect('clicked', run_then_close(self.app.add_to_home))
+    add_to_home = Gtk.CheckButton(label = 'Add to home')
+    is_added = stopwatch.id in self.app.home_projects
+    add_to_home.set_active(is_added)
+    
+    add_to_home.connect('toggled', self.app.checkbox_status, stopwatch)
 
     menu_box.append(edit_button)
     menu_box.append(delete_button)

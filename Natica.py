@@ -133,7 +133,7 @@ class MyApp(Adw.Application):
     self.project_label = {}
     self.project_buttons = {}
     self.project_widgets = {}
-    self.home_projects = []
+    self.home_projects = {}
     self.storage = Storage()
     self.projects, self.tags_list = self.storage.load()
     self.auto_save_timer_id = None
@@ -504,6 +504,9 @@ class MyApp(Adw.Application):
 
     label = self.project_label[stopwatch.id]
     label.set_label(timeformat(elapsed))
+    
+    if stopwatch.id in self.home_projects:
+      self.home_projects[stopwatch.id]['time'].set_label(timeformat(elapsed))
 
     for child in stopwatch.children:
       self.update_stopwatch_label(child)
@@ -545,6 +548,14 @@ class MyApp(Adw.Application):
       button.set_label("Pause")
     else:
       button.set_label("Resume")
+      
+    if stopwatch.id in self.home_projects:
+      home_button = self.home_projects[stopwatch.id]['button']
+      
+      if stopwatch.running:
+        home_button.set_label("Pause")
+      else:
+        home_button.set_label("Resume")
 
   #The function which handles when a subtask or a task is resumed or started
   def start_stopwatch(self, stopwatch):
@@ -998,10 +1009,9 @@ class MyApp(Adw.Application):
     return True
   
   def add_to_home(self, button, stopwatch, project):
-    self.home_projects.append(stopwatch)
     home_view = Gtk.Box(orientation = Gtk.Orientation.HORIZONTAL, spacing = 19)
     
-    ind_home_view = Gtk.Box(orientation = Gtk.Orientation.VERTICAL, spacing = 30  )
+    ind_home_view = Gtk.Box(orientation = Gtk.Orientation.VERTICAL, spacing = 30)
     ind_home_view.set_size_request(500,340) 
     ind_home_view.add_css_class('box-shadow')
     
@@ -1025,6 +1035,12 @@ class MyApp(Adw.Application):
     home_view.append(ind_home_view)
     
     self.home_content.append(home_view)
+    
+    self.home_projects[stopwatch.id] = {
+      'time' : project_time,
+      'button' : the_button
+    }
+    
     
 #If we consider the class Stopwatch to be the framework, this class is like how that framework is showed/displayed in the app
 class project_row(Gtk.Box):

@@ -107,3 +107,5 @@ November 30 - Added a remove button for each shortcut on homepage itself, consis
 November 30 - Fixed the spacing issue between remove button and name in the home shortcut
 
 November 30 - Deleted projects are auto removed from home page if there
+
+November 30 - Removed some redundant code

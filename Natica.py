@@ -694,6 +694,9 @@ class MyApp(Adw.Application):
         parent_widget = self.project_widgets[parent.id]
         self.collapse_on_delete_child(parent_widget)
         
+    if stopwatch.id in self.home_projects:
+      self.remove_from_home(None, stopwatch)
+        
       
     widget.unparent()
     self.storage.save(self.projects, self.tags_list, self.home_project_ids)  

@@ -103,3 +103,5 @@ November 29 - Shortcuts can now be removed from the homepage, switched to a chec
 November 29 - Updated css for home page, added persistance to homepage content
 
 November 30 - Added a remove button for each shortcut on homepage itself, consistent with the rest of the app
+
+November 30 - Fixed the spacing issue between remove button and name in the home shortcut

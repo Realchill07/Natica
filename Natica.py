@@ -1018,7 +1018,7 @@ class MyApp(Adw.Application):
     ind_home_view.set_size_request(330,240) 
     ind_home_view.add_css_class('box-shadow')
     
-    name_row = Gtk.Box(orientation = Gtk.Orientation.HORIZONTAL, spacing = 10)
+    name_row = Gtk.Overlay()
     
     if stopwatch.parent:
       parent = stopwatch.parent.name
@@ -1048,8 +1048,8 @@ class MyApp(Adw.Application):
     the_button.set_hexpand(True)
     the_button.add_css_class('home-text')
     
-    name_row.append(project_name)
-    name_row.append(remove_button)
+    name_row.set_child(project_name)
+    name_row.add_overlay(remove_button)
     ind_home_view.append(name_row)
     ind_home_view.append(project_time)
     ind_home_view.append(the_button)

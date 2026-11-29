@@ -1018,8 +1018,24 @@ class MyApp(Adw.Application):
     ind_home_view.set_size_request(330,240) 
     ind_home_view.add_css_class('box-shadow')
     
-    project_name = Gtk.Label(label = stopwatch.name)
+    name_row = Gtk.Box(orientation = Gtk.Orientation.HORIZONTAL, spacing = 10)
+    
+    if stopwatch.parent:
+      parent = stopwatch.parent.name
+      project_name = Gtk.Label(label = stopwatch.name + "({})".format(parent))
+    
+    else:
+      project_name = Gtk.Label(label = stopwatch.name)
+    
+    project_name.set_halign(Gtk.Align.CENTER)
+    project_name.set_hexpand(True)
     project_name.add_css_class('home-text')
+    
+    remove_button = Gtk.Button(label = 'X')
+    remove_button.connect('clicked', self.remove_from_home, stopwatch)
+    remove_button.set_has_frame(False)
+    remove_button.set_halign(Gtk.Align.END)
+    remove_button.set_hexpand(False)
     
     project_time = Gtk.Label(label = timeformat(stopwatch.get_elapsed()))
     project_time.add_css_class('default-text')
@@ -1029,12 +1045,14 @@ class MyApp(Adw.Application):
     the_button.connect('clicked',self.on_start_clicked, stopwatch)
     the_button.add_css_class('default-button')
     the_button.set_halign(Gtk.Align.CENTER)
+    the_button.set_hexpand(True)
     the_button.add_css_class('home-text')
     
-    ind_home_view.append(project_name)
+    name_row.append(project_name)
+    name_row.append(remove_button)
+    ind_home_view.append(name_row)
     ind_home_view.append(project_time)
     ind_home_view.append(the_button)
-    
     
     self.home_content.append(ind_home_view)
     
@@ -1044,7 +1062,7 @@ class MyApp(Adw.Application):
       'container' : ind_home_view
     }
     
-  def remove_from_home(self, stopwatch):
+  def remove_from_home(self, button, stopwatch):
     if stopwatch.id not in self.home_projects:
         return
 
@@ -1054,13 +1072,20 @@ class MyApp(Adw.Application):
 
     del self.home_projects[stopwatch.id]
     
+    self.home_project_ids.remove(stopwatch.id)
+    
+    self.storage.save(self.projects, self.tags_list, self.home_project_ids)
+    
   def checkbox_status(self, widget,stopwatch):
+    if stopwatch.id in self.home_project_ids:
+      widget.set_active(False)
+      return
     if widget.get_active():
       self.add_to_home(stopwatch)
       if stopwatch.id not in self.home_project_ids:
         self.home_project_ids.append(stopwatch.id)
     else:
-      self.remove_from_home(stopwatch)
+      self.remove_from_home(stopwatch, widget)
       if stopwatch.id in self.home_project_ids:
         self.home_project_ids.remove(stopwatch.id)
 
@@ -1240,6 +1265,13 @@ class project_row(Gtk.Box):
         action(None, stopwatch, self)
       return handler
     
+    def run_then_close_for_home(action, stopwatch):
+      def handler(button):
+        action(button,stopwatch)
+        time.sleep(0.2)
+        popup.popdown()
+      return handler
+    
     # Delete button
     delete_button = Gtk.Button(label="Delete")
     delete_button.set_has_frame(False)
@@ -1278,7 +1310,7 @@ class project_row(Gtk.Box):
     is_added = stopwatch.id in self.app.home_project_ids
     add_to_home.set_active(is_added)
     
-    add_to_home.connect('toggled', self.app.checkbox_status, stopwatch)
+    add_to_home.connect('toggled', run_then_close_for_home(self.app.checkbox_status, stopwatch))
 
     menu_box.append(edit_button)
     menu_box.append(delete_button)

@@ -95,6 +95,7 @@ spinbutton{
     font-size: 25px;
     font-weight: 800;
     padding-bottom: 15px;
+    padding-left: 10px;
 }
 .home-time {
     font-size: 35px;

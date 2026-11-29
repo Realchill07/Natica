@@ -91,10 +91,14 @@ spinbutton{
     border-radius: 6px;
     padding: 5px;
 }
-.default-button{
-    
-}
 .home-text {
-    font-size: 35px;
+    font-size: 25px;
     font-weight: 800;
+    padding-bottom: 15px;
+}
+.home-time {
+    font-size: 35px;
+    font-weight: 900;
+    font-style: oblique;
+    padding-bottom: 15px;
 }

@@ -99,3 +99,5 @@ November 29 - Better home page
 November 29 - Time and button now update in home page too
 
 November 29 - Shortcuts can now be removed from the homepage, switched to a checkBox
+
+November 29 - Updated css for home page, added persistance to homepage content

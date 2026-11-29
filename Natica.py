@@ -134,8 +134,10 @@ class MyApp(Adw.Application):
     self.project_buttons = {}
     self.project_widgets = {}
     self.home_projects = {}
+    self.home_project_ids = []
     self.storage = Storage()
     self.projects, self.tags_list = self.storage.load()
+    self.home_project_ids = self.storage.home_project_ids
     self.auto_save_timer_id = None
     self.auto_save_interval = 5
     
@@ -247,7 +249,7 @@ class MyApp(Adw.Application):
     label.add_css_class('page-titles')
     page.append(label)
     
-    self.home_content = Gtk.Box(orientation = Gtk.Orientation.HORIZONTAL, spacing = 12)
+    self.home_content = Gtk.FlowBox(orientation = Gtk.Orientation.HORIZONTAL)
 
     page.append(self.home_content)
     return page
@@ -398,7 +400,6 @@ class MyApp(Adw.Application):
     blah2 = Gtk.Label(label = "(Refreshes every 5 minutes)")
     secondary_page.append(blah2)
     
-    
     self.chart = BarChart()
     page.append(self.chart)
 
@@ -452,6 +453,9 @@ class MyApp(Adw.Application):
     self.project_widgets[stopwatch.id] = project
     project.app = self
     
+    if stopwatch.id in self.home_project_ids:
+      self.add_to_home(stopwatch)
+    
     if stopwatch.parent == None:
       project.add_css_class("parent-row")
     else:
@@ -483,7 +487,7 @@ class MyApp(Adw.Application):
     
     self.on_add_child(None, stopwatch, project_widget)
     
-    self.storage.save(self.projects, self.tags_list)
+    self.storage.save(self.projects, self.tags_list, self.home_project_ids)  
   
   #Decides which function runs for when THE_button is clicked
   def on_start_clicked(self, button, stopwatch):
@@ -538,7 +542,7 @@ class MyApp(Adw.Application):
     
     parent_widget.children_box.append(child_widget)  
   
-    self.storage.save(self.projects, self.tags_list)
+    self.storage.save(self.projects, self.tags_list, self.home_project_ids)  
     
   #Changes the label of THE_button 
   def update_button_label(self, stopwatch):
@@ -632,7 +636,7 @@ class MyApp(Adw.Application):
       project.name_stack.set_visible_child_name("label")
       project.editing = False   
     
-    self.storage.save(self.projects, self.tags_list)
+    self.storage.save(self.projects, self.tags_list, self.home_project_ids)  
     
     
   # Function which activates when the window is closed, so that next time the app is opened and data is loaded the task timer doesnt include the period when the app was closed
@@ -650,7 +654,7 @@ class MyApp(Adw.Application):
   #calls the helper function and saves the data in a save file
   def prepare_for_close(self):
     self.interrupt_running_timers()
-    self.storage.save(self.projects, self.tags_list)
+    self.storage.save(self.projects, self.tags_list, self.home_project_ids)  
 
   #Calls for the above function and then lets the application based on Adw(Libadwaita) do its normal shutdown procedure 
   def do_shutdown(self):
@@ -692,7 +696,7 @@ class MyApp(Adw.Application):
         
       
     widget.unparent()
-    self.storage.save(self.projects, self.tags_list)
+    self.storage.save(self.projects, self.tags_list, self.home_project_ids)  
     
   #changes the cursor to a pointer if it is hovering over a clickable object
   def pointer_on_hover(self, widget):
@@ -735,7 +739,7 @@ class MyApp(Adw.Application):
     
   #It is called every user defined minutes to save the state of timers
   def auto_save(self):
-    self.storage.save(self.projects, self.tags_list)
+    self.storage.save(self.projects, self.tags_list, self.home_project_ids)  
     return True
   
   #updates values whenever the auto_save value is changed
@@ -788,7 +792,7 @@ class MyApp(Adw.Application):
     
     self.refresh_tags()
 
-    self.storage.save(self.projects, self.tags_list)
+    self.storage.save(self.projects, self.tags_list, self.home_project_ids)  
 
   #used to delete tags from everywhere in the app
   def delete_tag(self, button, tag_id):
@@ -808,7 +812,7 @@ class MyApp(Adw.Application):
       remove_tag_from_projects(project)
     
     #the new tag state is saved and the deleted tag is removed from ui using refresh_tags    
-    self.storage.save(self.projects, self.tags_list)
+    self.storage.save(self.projects, self.tags_list, self.home_project_ids)  
     self.refresh_tags()    
   
   #builds the ui containing all the tags 
@@ -903,7 +907,7 @@ class MyApp(Adw.Application):
       
       stopwatch.tags = selected_tags
 
-      self.storage.save(self.projects, self.tags_list)
+      self.storage.save(self.projects, self.tags_list, self.home_project_ids)  
       dialog.close()
       
     save_button.connect('clicked',apply_tags)
@@ -1009,10 +1013,9 @@ class MyApp(Adw.Application):
     return True
   
   def add_to_home(self, stopwatch):    
-    home_view = Gtk.Box(orientation = Gtk.Orientation.HORIZONTAL, spacing = 19)
     
-    ind_home_view = Gtk.Box(orientation = Gtk.Orientation.VERTICAL, spacing = 30)
-    ind_home_view.set_size_request(500,340) 
+    ind_home_view = Gtk.Box(orientation = Gtk.Orientation.VERTICAL, spacing = 20)
+    ind_home_view.set_size_request(330,240) 
     ind_home_view.add_css_class('box-shadow')
     
     project_name = Gtk.Label(label = stopwatch.name)
@@ -1020,7 +1023,7 @@ class MyApp(Adw.Application):
     
     project_time = Gtk.Label(label = timeformat(stopwatch.get_elapsed()))
     project_time.add_css_class('default-text')
-    project_time.add_css_class('home-text')
+    project_time.add_css_class('home-time')
     
     the_button = Gtk.Button(label = 'Start')
     the_button.connect('clicked',self.on_start_clicked, stopwatch)
@@ -1032,14 +1035,13 @@ class MyApp(Adw.Application):
     ind_home_view.append(project_time)
     ind_home_view.append(the_button)
     
-    home_view.append(ind_home_view)
     
-    self.home_content.append(home_view)
+    self.home_content.append(ind_home_view)
     
     self.home_projects[stopwatch.id] = {
       'time' : project_time,
       'button' : the_button,
-      'container' : home_view
+      'container' : ind_home_view
     }
     
   def remove_from_home(self, stopwatch):
@@ -1055,9 +1057,14 @@ class MyApp(Adw.Application):
   def checkbox_status(self, widget,stopwatch):
     if widget.get_active():
       self.add_to_home(stopwatch)
+      if stopwatch.id not in self.home_project_ids:
+        self.home_project_ids.append(stopwatch.id)
     else:
-      self.remove_from_home(stopwatch)    
-  
+      self.remove_from_home(stopwatch)
+      if stopwatch.id in self.home_project_ids:
+        self.home_project_ids.remove(stopwatch.id)
+
+    self.storage.save(self.projects, self.tags_list, self.home_project_ids)  
     
 #If we consider the class Stopwatch to be the framework, this class is like how that framework is showed/displayed in the app
 class project_row(Gtk.Box):
@@ -1264,7 +1271,11 @@ class project_row(Gtk.Box):
     
     #Add to home button
     add_to_home = Gtk.CheckButton(label = 'Add to home')
-    is_added = stopwatch.id in self.app.home_projects
+    
+    if len(self.app.home_projects) == 4 and stopwatch.id not in self.app.home_projects:
+      add_to_home.set_sensitive(False)
+    
+    is_added = stopwatch.id in self.app.home_project_ids
     add_to_home.set_active(is_added)
     
     add_to_home.connect('toggled', self.app.checkbox_status, stopwatch)
@@ -1306,13 +1317,14 @@ class Storage:
     os.makedirs(self.directory,exist_ok=True)
   
   #writes to the save file   
-  def save(self, projects, tags_list):
+  def save(self, projects, tags_list, home_project_ids):
     data = {
       "projects": [
         project.to_dict()
         for project in projects  
       ],
-      "tags": tags_list
+      "tags": tags_list,
+      "home_projects": home_project_ids
     }
     
     with open (self.file_path, "w") as file:
@@ -1333,6 +1345,8 @@ class Storage:
       projects.append(project)
       
     tags_list = data.get("tags",[])
+    
+    self.home_project_ids = data.get("home_projects", [])
       
     return projects, tags_list
   

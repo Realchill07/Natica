@@ -1366,8 +1366,12 @@ class Storage:
     if not os.path.exists(self.file_path):
       return [],[]
 
-    with open (self.file_path, "r") as file:
-      data = json.load(file)
+    try :
+      with open (self.file_path, "r") as file:
+        data = json.load(file)
+    
+    except json.JSONDecodeError:
+      return [],[]
 
     projects = []
 

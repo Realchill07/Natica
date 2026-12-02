@@ -109,3 +109,5 @@ November 30 - Fixed the spacing issue between remove button and name in the home
 November 30 - Deleted projects are auto removed from home page if there
 
 November 30 - Removed some redundant code
+
+December 3 - Improved loading save file functionality
